@@ -201,27 +201,33 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.disabled = true;
 
             try {
-                // Fetch to Node.js Backend
-                const response = await fetch('http://localhost:5000/api/contact', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name, email, message })
-                });
+                // Initialize Supabase (Ensure your bundler resolves process.env!)
+                // NOTE: If using CDN, this requires window.supabase.createClient instead of import.
+                const { createClient } = await import('@supabase/supabase-js');
+                const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY);
 
-                if (response.ok) {
+                const { error } = await supabase
+                    .from('contact_entries')
+                    .insert([{ 
+                        full_name: name, 
+                        email_address: email, 
+                        message_body: message 
+                    }]);
+
+                if (!error) {
                     btn.innerText = "MEMO SENT ✓";
                     btn.style.background = "#27ae60"; // Green for success
                     btn.style.borderColor = "#27ae60";
                     contactForm.reset();
+                    alert("Dispatch sent to Tanveer's inbox!");
                 } else {
+                    console.error("Supabase Error:", error);
                     btn.innerText = "FAILED ✗"; 
                     btn.style.background = "var(--accent-red)";
                 }
             } catch (error) {
-                console.error("Backend unreachable. Ensure server.js is running:", error);
-                
-                // Fallback for demo purposes if backend isn't running
-                btn.innerText = "NO SERVER ✗"; 
+                console.error("Supabase integration error. Are environment variables set?", error);
+                btn.innerText = "SERVER ERROR ✗"; 
                 btn.style.background = "var(--accent-red)";
             } finally {
                 setTimeout(() => {
